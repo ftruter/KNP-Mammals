@@ -1,6 +1,6 @@
 import { clientSrc, offlineSrc, styleSrc } from './client.js'
 import { ARD_LINK } from './head.js'
-import { ICON_LINKS } from './icon.js'
+import { ICON_LINKS, iconVersion } from './icon.js'
 import { INSTALL_LINKS } from './offline-app.js'
 import { OFFLINE_PATH } from './offline.js'
 import { creditHtml, creditModel } from './credit.js'
@@ -28,6 +28,13 @@ import {
 } from './facts.js'
 import { mediaSrc } from './media.js'
 import {
+  breadcrumbLd,
+  jsonLdHtml,
+  metaDescription,
+  pageTitle,
+  socialHtml,
+} from './meta.js'
+import {
   FAMILY_COLUMNS,
   FAMILY_SPECIES_COLUMNS,
   ORDER_COLUMNS,
@@ -53,6 +60,8 @@ export const SITE_NAME = 'Mammals of Kruger National Park'
 export const SHORT_NAME = 'KNP Mammals'
 export const BIRDS_URL = 'https://birds.truter.world'
 export const MASTER_URL = 'https://truter.world'
+const HOME_DESCRIPTION =
+  'An open field guide to the mammals of Kruger National Park. For people and for AI agents.'
 export const ABOUT =
   'The guide is written for people and for AI agents. Pages are rendered on the server. JavaScript is optional: sorting and photo zoom still work from the links and the page when it is off.'
 export const UNPUBLISHED_SPECIES =
@@ -124,12 +133,21 @@ export const layout = ({
   path,
   nav,
   crumbs: crumbHtml,
+  trail,
   main,
   searchQuery = '',
   noindex = false,
+  image,
+  ld = [],
   scripts = [],
 }) => {
   const alts = alternates(path, searchSuffix(searchQuery))
+  const pageUrl = origin + alts.html
+  const summary = metaDescription(description)
+  const data = [
+    ...(trail?.length ? [breadcrumbLd(origin, pageUrl, trail)] : []),
+    ...ld,
+  ]
   const onSitemap = path === '/sitemap' ? ' aria-current="page"' : ''
   return `<!DOCTYPE html>
 <html lang="en">
@@ -138,8 +156,18 @@ export const layout = ({
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>${escapeHtml(title)}</title>
-<meta name="description" content="${escapeHtml(description)}">
-${noindex ? '<meta name="robots" content="noindex">\n' : ''}<link rel="canonical" href="${escapeHtml(origin + alts.html)}">
+<meta name="description" content="${escapeHtml(summary)}">
+${noindex ? '<meta name="robots" content="noindex">\n' : ''}<link rel="canonical" href="${escapeHtml(pageUrl)}">
+${socialHtml({
+  siteName: SITE_NAME,
+  title: title.replace(` · ${SHORT_NAME}`, ''),
+  description: summary,
+  url: pageUrl,
+  image: image || {
+    src: `${origin}/icon-512.png?v=${iconVersion}`,
+    alt: `${SITE_NAME} icon`,
+  },
+})}
 <link rel="alternate" type="text/markdown" href="${escapeHtml(alts.md)}" title="Markdown">
 <link rel="alternate" type="application/json" href="${escapeHtml(alts.json)}" title="JSON">
 ${ARD_LINK}
@@ -148,7 +176,7 @@ ${INSTALL_LINKS}
 <link rel="stylesheet" href="${styleSrc}">
 <script type="module" defer src="${clientSrc}"></script>
 <script type="module" defer src="${offlineSrc}"></script>
-${scripts.map((src) => `<script type="module" defer src="${escapeHtml(src)}"></script>\n`).join('')}</head>
+${scripts.map((src) => `<script type="module" defer src="${escapeHtml(src)}"></script>\n`).join('')}${data.map((item) => `${jsonLdHtml(item)}\n`).join('')}</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
@@ -167,7 +195,7 @@ ${NAV.map(([key, href, label]) => `<li${key === 'agents' ? ' class="for-agents"'
 </header>
 <main id="main" tabindex="-1">
 <div class="wrap">
-${crumbHtml || ''}
+${crumbHtml || crumbs(trail)}
 ${main}
 </div>
 </main>
@@ -244,12 +272,22 @@ ${HOME_IDENTIFY.map(identifyActionHtml).join('\n')}
 ${OFFLINE_PANEL}`
   return layout({
     title: SITE_NAME,
-    description:
-      'An open field guide to the mammals of Kruger National Park. For people and for AI agents.',
+    description: HOME_DESCRIPTION,
     origin,
     path: '/',
     nav: 'home',
     crumbs: '',
+    ld: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: SITE_NAME,
+        alternateName: SHORT_NAME,
+        url: `${origin}/`,
+        description: HOME_DESCRIPTION,
+        inLanguage: 'en',
+      },
+    ],
     main,
   })
 }
@@ -257,11 +295,12 @@ ${OFFLINE_PANEL}`
 export const familiesHtml = (doc, { origin, url }) =>
   layout({
     title: `Families · ${SHORT_NAME}`,
-    description: 'Mammal families in this field guide.',
+    description:
+      'Every mammal family recorded in Kruger National Park, by English, Afrikaans and Latin name.',
     origin,
     path: '/families',
     nav: 'families',
-    crumbs: crumbs([{ label: 'Families', current: true }]),
+    trail: [{ label: 'Families', current: true }],
     main: `
 <h1>Families</h1>
 <p>The guide lists ${doc.families.length} families. The list is alphabetical by English name.</p>
@@ -279,11 +318,12 @@ ${tableHtml({
 export const speciesListHtml = (doc, { origin, url }) =>
   layout({
     title: `Species · ${SHORT_NAME}`,
-    description: 'Mammal species in this field guide.',
+    description:
+      'Every mammal species recorded in Kruger National Park, by English, Afrikaans and Latin name, with its family, order and numbers.',
     origin,
     path: '/species',
     nav: 'species',
-    crumbs: crumbs([{ label: 'Species', current: true }]),
+    trail: [{ label: 'Species', current: true }],
     main: `
 <h1>Species</h1>
 <p>The guide lists ${doc.species.length} species. The list is alphabetical by English name.</p>
@@ -307,7 +347,7 @@ export const factsPageHtml = (doc, { origin, url }) =>
     origin,
     path: '/facts',
     nav: '',
-    crumbs: crumbs([{ label: 'Facts', current: true }]),
+    trail: [{ label: 'Facts', current: true }],
     main: `
 <h1>Facts</h1>
 <p>${escapeHtml(FACTS_INTRO)}</p>
@@ -342,11 +382,12 @@ const orderLink = (doc) =>
 export const ordersHtml = (doc, { origin, url }) =>
   layout({
     title: `Orders · ${SHORT_NAME}`,
-    description: 'Mammal orders in this field guide.',
+    description:
+      'The orders of mammals recorded in Kruger National Park, each with its families and species.',
     origin,
     path: '/orders',
     nav: '',
-    crumbs: crumbs([{ label: 'Orders', current: true }]),
+    trail: [{ label: 'Orders', current: true }],
     main: `
 <h1>Orders</h1>
 <p>The guide lists ${doc.orders.length} orders. An order is the group above the family: the cats and the dogs are families in the order Carnivora. The list is alphabetical.</p>
@@ -370,10 +411,10 @@ export const orderHtml = (doc, { origin, url }) =>
     origin,
     path: `/order/${doc.slug}`,
     nav: '',
-    crumbs: crumbs([
+    trail: [
       { href: '/orders', label: 'Orders' },
       { label: doc.latin, current: true },
-    ]),
+    ],
     main: `
 <p class="kicker">Order</p>
 <h1>${escapeHtml(doc.latin)}</h1>
@@ -403,14 +444,14 @@ ${tableHtml({
 export const familyHtml = (doc, { origin, url }) =>
   layout({
     title: `${doc.en} · ${SHORT_NAME}`,
-    description: `${doc.en} (${doc.latin}) of Kruger National Park.`,
+    description: `${doc.en} (${doc.latin}) of Kruger National Park: ${countLabel(listed(doc.species).length, 'species', 'species')} in this field guide.`,
     origin,
     path: `/family/${doc.slug}`,
     nav: 'families',
-    crumbs: crumbs([
+    trail: [
       { href: '/families', label: 'Families' },
       { label: doc.en, current: true },
-    ]),
+    ],
     main: `
 <p class="kicker">Family · ${orderLink(doc)}</p>
 <h1>${escapeHtml(doc.en)}</h1>
@@ -469,7 +510,7 @@ const plateHtml = (doc, image, lead = false) => {
   return src
     ? `<figure class="plate">
 <button type="button" class="zoom" aria-pressed="false" aria-label="Zoom photograph">
-<img draggable="false" src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"${lead ? '' : ' loading="lazy"'}>
+<img draggable="false" src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"${lead ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"'}>
 </button>
 <figcaption>${caption}</figcaption>
 </figure>`
@@ -742,6 +783,69 @@ ${notes.map((note) => `<li>${escapeHtml(note)}</li>`).join('\n')}
 }`
 }
 
+/**
+ * The first photograph the page shows, with an absolute address, for link
+ * previews and structured data. An AI-generated image is not offered.
+ */
+const leadImage = (doc, origin) => {
+  for (const stored of listed(doc.details?.images)) {
+    const item = withoutObservationRefs(doc.slug, stored)
+    if (item?.aiGenerated === true) continue
+    const shown = mediaSrc(item, 'images')
+    if (!shown?.src) continue
+    return {
+      src: shown.src.startsWith('/') ? origin + shown.src : shown.src,
+      alt: item?.alt || `${doc.en}: ${viewLabel(item?.view)}`,
+      author: item?.author,
+      licenceUrl: safeHttpUrl(item?.licenceUrl),
+    }
+  }
+  return null
+}
+
+const speciesLd = (doc, { origin, description, image }) => {
+  const url = `${origin}/species/${doc.slug}`
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: doc.en,
+    description: metaDescription(description),
+    url,
+    inLanguage: 'en',
+    isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: `${origin}/` },
+    about: {
+      '@type': 'Taxon',
+      name: doc.latin,
+      alternateName: [doc.en, doc.af].filter(Boolean),
+      taxonRank:
+        String(doc.latin).trim().split(/\s+/).length > 2
+          ? 'subspecies'
+          : 'species',
+      ...(doc.familySlug
+        ? {
+            parentTaxon: {
+              '@type': 'Taxon',
+              name: doc.family || doc.familyEn,
+              taxonRank: 'family',
+              url: `${origin}/family/${doc.familySlug}`,
+            },
+          }
+        : {}),
+    },
+    ...(image
+      ? {
+          primaryImageOfPage: {
+            '@type': 'ImageObject',
+            contentUrl: image.src,
+            caption: image.alt,
+            ...(image.author ? { creditText: image.author } : {}),
+            ...(image.licenceUrl ? { license: image.licenceUrl } : {}),
+          },
+        }
+      : {}),
+  }
+}
+
 export const speciesHtml = (doc, { origin }) => {
   const details = doc.details
   const status = details?.status
@@ -756,16 +860,20 @@ ${doc.af ? `<p class="afrikaans">${escapeHtml(doc.af)}</p>` : ''}
 ${hearCallHtml(details)}
 </div>
 ${details ? publishedSpeciesHtml(doc, details) : `<p>${UNPUBLISHED_SPECIES}</p>\n${evidenceHtml(doc)}`}`
+  const description = inlineText(visibleText(details?.summary) || doc.en)
+  const image = leadImage(doc, origin)
   return layout({
-    title: `${doc.en} (${doc.latin}) · ${SHORT_NAME}`,
-    description: inlineText(visibleText(details?.summary) || doc.en),
+    title: pageTitle(`${doc.en} (${doc.latin})`, SHORT_NAME),
+    description,
     origin,
     path: `/species/${doc.slug}`,
     nav: 'species',
-    crumbs: crumbs([
+    image: image && { ...image, large: true },
+    ld: [speciesLd(doc, { origin, description, image })],
+    trail: [
       { href: '/species', label: 'Species' },
       { label: doc.en, current: true },
-    ]),
+    ],
     main,
   })
 }
@@ -796,9 +904,7 @@ ${ASK_AI_EXPECT.map((item) => `<li>${escapeHtml(item)}</li>`).join('\n')}
     origin,
     path: ASK_AI_PATH,
     nav: 'ask-ai',
-    crumbs: crumbs([
-      { href: ASK_AI_PATH, label: 'Ask your AI', current: true },
-    ]),
+    trail: [{ href: ASK_AI_PATH, label: 'Ask your AI', current: true }],
     main,
   })
 }
@@ -1037,7 +1143,7 @@ ${siteHtml(doc?.site)}`
     origin,
     path: '/credits',
     nav: '',
-    crumbs: crumbs([{ label: 'Credits', current: true }]),
+    trail: [{ label: 'Credits', current: true }],
     main,
   })
 }
@@ -1111,7 +1217,7 @@ ${found.results.map(resultHtml).join('\n')}
     origin,
     path: '/search',
     nav: '',
-    crumbs: crumbs([{ href: '/search', label: 'Search', current: true }]),
+    trail: [{ href: '/search', label: 'Search', current: true }],
     main: `
 <h1>Search</h1>
 ${body}`,
@@ -1128,6 +1234,7 @@ export const notFoundHtml = ({ origin, path }) =>
     path,
     nav: '',
     crumbs: '',
+    noindex: true,
     main: `
 <h1>Not found</h1>
 <p>No page is published at <code>${escapeHtml(path)}</code>.</p>
@@ -1163,7 +1270,7 @@ export const renderSitemapHtml = (entries, { origin }) =>
     origin,
     path: '/sitemap',
     nav: '',
-    crumbs: crumbs([{ label: 'Sitemap', current: true }]),
+    trail: [{ label: 'Sitemap', current: true }],
     main: `
 <h1>Sitemap</h1>
 <p>${escapeHtml(SITEMAP_INTRO)} <a href="/sitemap.xml">Sitemap XML</a> lists each HTML page once.</p>

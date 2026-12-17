@@ -4,7 +4,6 @@ import { escapeHtml, inlineText } from './escape.js'
 import {
   HOME_IDENTIFY,
   SHORT_NAME,
-  crumbs,
   layout,
   playLabel,
   playerHtml,
@@ -253,10 +252,10 @@ ${species.map((item) => cardHtml(item, { call: false })).join('\n')}`
     origin,
     path: IDENTIFY_PHOTO_PATH,
     nav: 'identify-photo',
-    crumbs: crumbs([
+    trail: [
       { href: IDENTIFY_PATH, label: 'Identify' },
       { href: IDENTIFY_PHOTO_PATH, label: 'By photo', current: true },
-    ]),
+    ],
     main,
     scripts: [identifySrc('/identify-photo.js')],
   })
@@ -317,10 +316,10 @@ ${species.map((item) => cardHtml(item, { call: true })).join('\n')}`
     origin,
     path: IDENTIFY_SOUND_PATH,
     nav: 'identify-sound',
-    crumbs: crumbs([
+    trail: [
       { href: IDENTIFY_PATH, label: 'Identify' },
       { href: IDENTIFY_SOUND_PATH, label: 'By sound', current: true },
-    ]),
+    ],
     main,
     scripts: [identifySrc('/identify-sound.js')],
   })
@@ -352,7 +351,7 @@ ${creditsNote(doc)}`
     origin,
     path: IDENTIFY_PATH,
     nav: '',
-    crumbs: crumbs([{ href: IDENTIFY_PATH, label: 'Identify', current: true }]),
+    trail: [{ href: IDENTIFY_PATH, label: 'Identify', current: true }],
     main,
   })
 }

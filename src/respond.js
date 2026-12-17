@@ -12,12 +12,15 @@ const SECURITY = {
 
 /**
  * Photographs and recordings may still load from HTTPS sources. The scripts
- * are this site's own. `manifest-src` loads the web app manifest.
- * `connect-src` is the installed app reading /offline.json and saving files
- * from this origin.
+ * are this site's own, with one exception: Cloudflare Web Analytics is on for
+ * the zone, so Cloudflare adds its beacon script to each page. The script
+ * loads from static.cloudflareinsights.com and reports to
+ * cloudflareinsights.com. `manifest-src` loads the web app manifest.
+ * `connect-src` is otherwise the installed app reading /offline.json and
+ * saving files from this origin.
  */
 const PAGE_CSP =
-  "default-src 'none'; style-src 'self'; img-src 'self' https:; media-src 'self' https:; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; script-src 'self'"
+  "default-src 'none'; style-src 'self'; img-src 'self' https:; media-src 'self' https:; manifest-src 'self'; connect-src 'self' https://cloudflareinsights.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; script-src 'self' https://static.cloudflareinsights.com"
 
 /**
  * /identify/photo and /identify/sound only. The recogniser is WebAssembly in

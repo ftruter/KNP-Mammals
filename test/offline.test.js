@@ -145,7 +145,9 @@ test('the service worker and the page script are served unchanged', async () => 
   const policy = script.headers.get('content-security-policy')
   assert.match(policy, /manifest-src 'self'/)
   assert.match(policy, /connect-src 'self'/)
-  assert.doesNotMatch(policy, /connect-src[^;]*https:/)
+  // Only Cloudflare Web Analytics, never every HTTPS host.
+  assert.match(policy, /connect-src 'self' https:\/\/cloudflareinsights\.com;/)
+  assert.doesNotMatch(policy, /connect-src[^;]*https:(?!\/\/)/)
   assert.doesNotMatch(policy, /wasm/)
 })
 
