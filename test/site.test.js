@@ -134,6 +134,10 @@ test('home links to the lists and has three formats', async () => {
   assert.match(body, /<a href="\/facts">Facts<\/a> <span>143<\/span>/)
   assert.match(
     body,
+    /<footer class="site-footer">[\s\S]*<a href="https:\/\/truter\.world">truter\.world<\/a>/,
+  )
+  assert.match(
+    body,
     /<footer class="site-footer">[\s\S]*<a href="\/facts">Facts<\/a>/,
   )
   assert.match(

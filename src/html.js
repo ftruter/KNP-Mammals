@@ -52,6 +52,7 @@ import { SITEMAP_INTRO } from './sitemap.js'
 export const SITE_NAME = 'Mammals of Kruger National Park'
 export const SHORT_NAME = 'KNP Mammals'
 export const BIRDS_URL = 'https://birds.truter.world'
+export const MASTER_URL = 'https://truter.world'
 export const ABOUT =
   'The guide is written for people and for AI agents. Pages are rendered on the server. JavaScript is optional: sorting and photo zoom still work from the links and the page when it is off.'
 export const UNPUBLISHED_SPECIES =
@@ -174,7 +175,7 @@ ${main}
 <div class="wrap">
 <div class="footer-grid">
 <p>${SITE_NAME}</p>
-<p><a href="/facts">Facts</a> · <a href="${BIRDS_URL}" title="Switch to our sister site">Birds</a> · <a href="/credits">Credits</a> · <a href="/llms.txt">llms.txt</a> · <a href="/sitemap"${onSitemap}>Sitemap</a> · <a href="${escapeHtml(alts.md)}">Markdown</a> · <a href="${escapeHtml(alts.json)}">JSON</a></p>
+<p><a href="${MASTER_URL}">truter.world</a> · <a href="/facts">Facts</a> · <a href="${BIRDS_URL}" title="Switch to our sister site">Birds</a> · <a href="/credits">Credits</a> · <a href="/llms.txt">llms.txt</a> · <a href="/sitemap"${onSitemap}>Sitemap</a> · <a href="${escapeHtml(alts.md)}">Markdown</a> · <a href="${escapeHtml(alts.json)}">JSON</a></p>
 </div>
 </div>
 </footer>
