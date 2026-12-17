@@ -4,6 +4,7 @@ import { collectEntries, mediaCredit } from '../scripts/seed.mjs'
 import { NO_STORE, PAGE_CACHE } from '../src/cache.js'
 import { coverageSentence, factsCoverage } from '../src/facts.js'
 import { escapeHtml, inlineText } from '../src/escape.js'
+import { metaDescription } from '../src/meta.js'
 import { parseUrl } from '../src/route.js'
 import { handleRequest } from '../src/worker.js'
 import { fetchPage, loadStore, ORIGIN, workerEnv } from './helpers.js'
@@ -279,7 +280,7 @@ test('a researched species page has photographs, facts and credits', async () =>
   )
   assert.match(
     body,
-    /<img draggable="false" src="\/images\/[^"]+" alt="[^"]+" loading="lazy">/,
+    /<img draggable="false" src="\/images\/[^"]+" alt="[^"]+" loading="lazy" decoding="async">/,
   )
   assert.equal(
     body.match(/<img /g).length - body.match(/loading="lazy"/g).length,
@@ -833,19 +834,22 @@ test('published pages name themselves and their other formats', async () => {
   })
   await assertSeo('/families', {
     title: 'Families · KNP Mammals',
-    description: 'Mammal families in this field guide.',
+    description:
+      'Every mammal family recorded in Kruger National Park, by English, Afrikaans and Latin name.',
   })
   await assertSeo('/orders', {
     title: 'Orders · KNP Mammals',
-    description: 'Mammal orders in this field guide.',
+    description:
+      'The orders of mammals recorded in Kruger National Park, each with its families and species.',
   })
   await assertSeo('/species', {
     title: 'Species · KNP Mammals',
-    description: 'Mammal species in this field guide.',
+    description:
+      'Every mammal species recorded in Kruger National Park, by English, Afrikaans and Latin name, with its family, order and numbers.',
   })
   await assertSeo('/family/bovidae', {
     title: `${family.en} · KNP Mammals`,
-    description: `${family.en} (${family.latin}) of Kruger National Park.`,
+    description: `${family.en} (${family.latin}) of Kruger National Park: ${family.species.length} species in this field guide.`,
   })
   await assertSeo('/order/carnivora', {
     title: `${order.latin} · KNP Mammals`,
@@ -853,7 +857,9 @@ test('published pages name themselves and their other formats', async () => {
   })
   await assertSeo(`/species/${species.slug}`, {
     title: `${species.en} (${species.latin}) · KNP Mammals`,
-    description: inlineText(species.details?.summary || species.en),
+    description: metaDescription(
+      inlineText(species.details?.summary || species.en),
+    ),
   })
 })
 
