@@ -175,6 +175,10 @@ KV is written first so the new version renders the data it advertises. Workers C
 
 The Worker is bound to `mammals.truter.world` by the `[[routes]]` block in `wrangler.toml`.
 
+## Listing
+
+This model is listed on [Truter.World](https://truter.world).
+
 ## Contributing
 
 Pull requests are welcome. Only [@ftruter](https://github.com/ftruter) approves and merges. Branch from the latest `main`. Do not stack pull requests. Every pull request links its issue (`Closes #N` when it finishes the issue, `Part of #N` for a batch), its title matches the issue title (with a suffix such as " (batch 1)" for a partial PR), and the issue gets a comment pointing to the pull request.
